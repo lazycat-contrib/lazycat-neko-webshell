@@ -9,7 +9,7 @@
   "contentFiles": [
     ".env",
     "lazycat-neko-webshell",
-    "licenses/restty-0.3.0-LICENSE",
+    "licenses/restty-0.3.2-LICENSE",
     "licenses/w1-0.3.0-LICENSE-MIT",
     "licenses/wowtype-voice-LICENSE-APACHE",
     "licenses/wowtype-voice-NOTICE.md",
