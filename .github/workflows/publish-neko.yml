@@ -61,7 +61,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@v1
         if: "!needs.select.outputs.asset"
         with:
-          toolchain: 1.97.1
+          toolchain: 1.100.1
           components: clippy,rustfmt
           targets: x86_64-unknown-linux-musl
       - uses: Swatinem/rust-cache@v2
@@ -76,7 +76,7 @@ jobs:
         env:
           LAZYCAT_WORKFLOW_TOOLCHAINS: node,rust
           LAZYCAT_WORKFLOW_NODE_VERSION: 24.x
-          LAZYCAT_WORKFLOW_RUST_TOOLCHAIN: 1.97.1
+          LAZYCAT_WORKFLOW_RUST_TOOLCHAIN: 1.100.1
         with:
           operation: build
           config: .github/lazycat-action.yml
