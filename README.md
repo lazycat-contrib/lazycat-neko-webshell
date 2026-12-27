@@ -19,7 +19,13 @@
 
 要求懒猫系统 1.6.0 或更新版本。安装后，从系统 WebShell 入口选择目标应用实例即可使用。
 
-## neoko-terminal 原生客户端
+## 小橘终端独立客户端（neko-terminal）
+
+[下载 Linux x86_64 绿色包和 Windows x64 ZIP](https://github.com/ca-x/lazycat-neko-webshell/releases/tag/neko-terminal-v0.1.0)。解压后即可使用本机终端，无需 LightOS、鸣台或 Relay。与下方旧版客户端分开发布，不迁移旧配对。
+
+WebShell 0.16.10 起可选启用「鸣台会话共享」，内置 ming-cli，默认关闭。Linux 绿色版支持用户级 `neoko-terminal://` 注册，需鸣台 Linux 0.1.46+ 和小橘终端 V2 插件 2.0.1+。协议仅用于唤起；双方仍需核对程序指纹、独立配对并授权。[使用说明](https://github.com/ca-x/lazycat-neko-webshell/blob/neko-terminal-v0.1.0/remoted/native/README.md)
+
+## neoko-terminal 原生客户端（Relay 版）
 
 neoko-terminal 是支持 Windows、macOS、Linux 和 Android 的原生终端客户端。桌面 0.4.1 起可以独立使用本机终端、hc 持久化终端和本机 Herdr，在偏好设置中选择默认会话后端；默认值只影响本机新建会话，已有会话保持原后端。hc 和 Herdr 需要单独安装，程序提供相应引导。
 

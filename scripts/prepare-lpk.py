@@ -11,10 +11,22 @@ import tarfile
 MAX_BYTES = 512 * 1024 * 1024
 
 
-def verify_contents(filename, profile):
+def version_tuple(version):
+    return tuple(map(int, re.split(r"[-+]", version, maxsplit=1)[0].split(".")))
+
+
+def verify_contents(filename, profile, version):
     required = {"package.yml", "manifest.yml", "icon.png", "content.tar"}
     allowed = required | {"deploy_params.yml", "compose.override.yml"} | set(profile["exports"])
     content_files = set(profile["contentFiles"])
+    # Re-checking a pre-bundle Release must use its original file boundary.
+    tools = {}
+    for name, tool in profile.get("bundledTools", {}).items():
+        if version_tuple(version) >= version_tuple(tool["since"]):
+            tools[name] = tool["sha256"]
+            content_files.add(name)
+            content_files.update(tool["licenses"])
+
     def directory_allowed(name, files):
         return any(name in [str(parent) for parent in PurePosixPath(item).parents] for item in files)
     with tarfile.open(filename) as package:
@@ -41,9 +53,15 @@ def verify_contents(filename, profile):
                 total += member.size
                 if total > MAX_BYTES:
                     raise ValueError("LPK exceeds the uncompressed size limit")
-                if name == profile["binary"]:
+                if name == profile["binary"] or name in tools:
                     with content.extractfile(member) as binary:
                         header = binary.read(20)
+                        if name in tools:
+                            digest = hashlib.sha256(header)
+                            for chunk in iter(lambda: binary.read(1024 * 1024), b""):
+                                digest.update(chunk)
+                            if digest.hexdigest() != tools[name]:
+                                raise ValueError(f"Unexpected SHA256 for {name}")
                     if not (header[:6] == b"\x7fELF\x02\x01" and header[18:20] == b"\x3e\x00" and member.mode & 0o111):
                         raise ValueError("Expected an executable Linux amd64 binary")
         if seen_content != content_files:
@@ -61,7 +79,7 @@ def prepare():
     candidates = list(Path("dist/import").rglob("*.lpk"))
     if len(candidates) != 1 or candidates[0].is_symlink() or not candidates[0].is_file() or not 0 < candidates[0].stat().st_size <= MAX_BYTES:
         raise ValueError("Expected one regular generated LPK")
-    verify_contents(candidates[0], profile)
+    verify_contents(candidates[0], profile, version)
     name = f"{profile['packageId']}-v{version}.lpk"
     destination = Path(profile["root"]) / "dist" / name
     destination.parent.mkdir(parents=True, exist_ok=True)

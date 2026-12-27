@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import io
 from pathlib import Path
@@ -12,10 +13,11 @@ spec.loader.exec_module(prepare_lpk)
 
 class PackageBoundaryTest(unittest.TestCase):
     profile = {"exports": [], "contentFiles": ["bin/ediary-server", "start.sh"], "binary": "bin/ediary-server"}
-    def package(self, root, extra=None, link=False):
+    def package(self, root, extra=None, link=False, bundle=None):
         stream = io.BytesIO()
         with tarfile.open(fileobj=stream, mode="w") as content:
             files = {"bin/ediary-server": b"\x7fELF\x02\x01" + b"\0" * 12 + b"\x3e\x00", "start.sh": b"#!/bin/sh\nexec /lzcapp/pkg/content/bin/ediary-server\n"}
+            files.update(bundle or {})
             if extra:
                 files[extra] = b"private data"
             for name, data in files.items():
@@ -38,18 +40,35 @@ class PackageBoundaryTest(unittest.TestCase):
 
     def test_runtime_only_package(self):
         with tempfile.TemporaryDirectory() as root:
-            prepare_lpk.verify_contents(self.package(root), self.profile)
+            prepare_lpk.verify_contents(self.package(root), self.profile, "0.16.9")
+
+    def test_versioned_tool_and_licenses(self):
+        cli = b"\x7fELF\x02\x01" + b"\0" * 12 + b"\x3e\x00payload"
+        profile = {**self.profile, "bundledTools": {"ming-cli": {
+            "since": "0.16.10", "sha256": hashlib.sha256(cli).hexdigest(),
+            "licenses": ["licenses/ming-cli/NOTICE.txt"],
+        }}}
+        bundle = {"ming-cli": cli, "licenses/ming-cli/NOTICE.txt": b"notice"}
+        with tempfile.TemporaryDirectory() as root:
+            prepare_lpk.verify_contents(self.package(root), profile, "0.16.9")
+            prepare_lpk.verify_contents(self.package(root, bundle=bundle), profile, "0.16.10")
+            for version, files in [("0.16.9", bundle), ("0.16.10", {}),
+                                   ("0.16.10", {"ming-cli": cli}),
+                                   ("0.16.11", {**bundle, "ming-cli": cli + b"changed"}),
+                                   ("0.17.0", {**bundle, "licenses/ming-cli/unlisted": b"extra"})]:
+                with self.subTest(version=version, files=files), self.assertRaises(ValueError):
+                    prepare_lpk.verify_contents(self.package(root, bundle=files), profile, version)
 
     def test_rejects_source_git_and_secret_files(self):
         for extra in ["main.go", ".git/config", ".env", "build.sh", "README.md", "../outside"]:
             with self.subTest(extra=extra), tempfile.TemporaryDirectory() as root:
                 with self.assertRaises(ValueError):
-                    prepare_lpk.verify_contents(self.package(root, extra), self.profile)
+                    prepare_lpk.verify_contents(self.package(root, extra), self.profile, "0.16.9")
 
     def test_rejects_symlinks(self):
         with tempfile.TemporaryDirectory() as root:
             with self.assertRaises(ValueError):
-                prepare_lpk.verify_contents(self.package(root, link=True), self.profile)
+                prepare_lpk.verify_contents(self.package(root, link=True), self.profile, "0.16.9")
 
 
 if __name__ == "__main__":
