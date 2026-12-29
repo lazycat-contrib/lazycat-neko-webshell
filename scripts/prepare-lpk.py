@@ -20,6 +20,14 @@ def verify_contents(filename, profile, version):
     allowed = required | {"deploy_params.yml", "compose.override.yml"} | set(profile["exports"])
     content_files = set(profile["contentFiles"])
     # Re-checking a pre-bundle Release must use its original file boundary.
+    # Source-built executables share the main binary's build and ELF checks.
+    # Independently distributed tools still require their exact SHA-256 pin.
+    built = {profile["binary"]}
+    for name, tool in profile.get("builtTools", {}).items():
+        if version_tuple(version) >= version_tuple(tool["since"]):
+            built.add(name)
+            content_files.add(name)
+            content_files.update(tool["licenses"])
     tools = {}
     for name, tool in profile.get("bundledTools", {}).items():
         if version_tuple(version) >= version_tuple(tool["since"]):
@@ -53,7 +61,7 @@ def verify_contents(filename, profile, version):
                 total += member.size
                 if total > MAX_BYTES:
                     raise ValueError("LPK exceeds the uncompressed size limit")
-                if name == profile["binary"] or name in tools:
+                if name in built or name in tools:
                     with content.extractfile(member) as binary:
                         header = binary.read(20)
                         if name in tools:

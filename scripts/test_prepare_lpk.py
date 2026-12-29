@@ -59,6 +59,22 @@ class PackageBoundaryTest(unittest.TestCase):
                 with self.subTest(version=version, files=files), self.assertRaises(ValueError):
                     prepare_lpk.verify_contents(self.package(root, bundle=files), profile, version)
 
+    def test_source_built_recognizer_and_licenses(self):
+        cli = b"\x7fELF\x02\x01" + b"\0" * 12 + b"\x3e\x00payload"
+        profile = {**self.profile, "builtTools": {"neko-tinyasr": {
+            "since": "0.16.11", "licenses": ["licenses/tinyasr-GPL-3.0.txt"],
+        }}}
+        bundle = {"neko-tinyasr": cli, "licenses/tinyasr-GPL-3.0.txt": b"license"}
+        with tempfile.TemporaryDirectory() as root:
+            prepare_lpk.verify_contents(self.package(root), profile, "0.16.10")
+            prepare_lpk.verify_contents(self.package(root, bundle=bundle), profile, "0.16.11")
+            for version, files in [("0.16.10", bundle), ("0.16.11", {}),
+                                   ("0.16.11", {"neko-tinyasr": cli}),
+                                   ("0.16.11", {**bundle, "neko-tinyasr": b"script"}),
+                                   ("0.16.11", {**bundle, "zh.tzf": b"weights"})]:
+                with self.subTest(version=version, files=files), self.assertRaises(ValueError):
+                    prepare_lpk.verify_contents(self.package(root, bundle=files), profile, version)
+
     def test_rejects_source_git_and_secret_files(self):
         for extra in ["main.go", ".git/config", ".env", "build.sh", "README.md", "../outside"]:
             with self.subTest(extra=extra), tempfile.TemporaryDirectory() as root:

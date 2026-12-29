@@ -23,6 +23,8 @@
 
 [下载 Linux x86_64 绿色包和 Windows x64 ZIP](https://github.com/ca-x/lazycat-neko-webshell/releases/tag/neko-terminal-v0.1.0)。解压后即可使用本机终端，无需 LightOS、鸣台或 Relay。与下方旧版客户端分开发布，不迁移旧配对。
 
+WebShell 0.16.11 起，在「设置 → 插件」中可启用 TinyASR 离线语音识别，下载或导入官方语言包。LPK 内的 `neko-tinyasr` 是单独编译的 Rust 命令行工具（GPL-3.0-or-later），未附带语言包。[对应源代码与构建说明](https://github.com/ca-x/lazycat-neko-webshell/tree/v0.16.11/crates/tinyasr-cli) · [获取完整源码](https://github.com/ca-x/lazycat-neko-webshell/archive/refs/tags/v0.16.11.tar.gz)
+
 WebShell 0.16.10 起可选启用「鸣台会话共享」，内置 ming-cli，默认关闭。Linux 绿色版支持用户级 `neoko-terminal://` 注册，需鸣台 Linux 0.1.46+ 和小橘终端 V2 插件 2.0.1+。协议仅用于唤起；双方仍需核对程序指纹、独立配对并授权。[使用说明](https://github.com/ca-x/lazycat-neko-webshell/blob/neko-terminal-v0.1.0/remoted/native/README.md)
 
 ## neoko-terminal 原生客户端（Relay 版）
